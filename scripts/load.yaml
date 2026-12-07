@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: sentiment-load-
+spec:
+  activeDeadlineSeconds: 240
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: load
+          image: busybox:1.37
+          resources:
+            requests: {cpu: 100m, memory: 16Mi}
+            limits: {cpu: "1", memory: 64Mi}
+          command:
+            - sh
+            - -ec
+            - |
+              end=$(( $(date +%s) + 180 ))
+              pids=""
+              for n in 1 2 3 4 5 6 7 8; do
+                (while [ "$(date +%s)" -lt "$end" ]; do
+                  wget -q -O /dev/null 'http://sentiment/api/sentiment?text=hello' || exit 1
+                done) &
+                pids="$pids $!"
+              done
+              for pid in $pids; do wait "$pid" || exit 1; done
